@@ -1,0 +1,87 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #010203; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; color: #c7d3e0; }
+
+#stage, #game, #game canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 恐怖暗角 */
+#vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%);
+  transition: background 0.15s;
+}
+
+/* 通用 HUD */
+.hud { position: absolute; z-index: 10; pointer-events: none; text-shadow: 0 1px 3px #000; }
+#hud-top-left { top: 14px; left: 14px; font-size: 13px; line-height: 1.6; }
+#hud-top-left .task { color: #ffd23e; font-weight: 600; }
+#hud-top-left .map-name { color: #9fb2c8; }
+#hud-top-left .hint { color: #6c7f93; font-size: 12px; }
+#hud-top-right { top: 14px; right: 14px; text-align: right; font-size: 12px; }
+#timer { font-size: 22px; font-weight: 700; color: #ffd23e; margin-bottom: 6px; }
+#hud-bottom-left { bottom: 16px; left: 14px; width: 220px; }
+#hud-bottom-right { bottom: 16px; right: 14px; text-align: right; font-size: 12px; color: #9fb2c8; }
+
+/* 状态条 */
+.bar { margin-top: 4px; }
+.bar-label { font-size: 12px; color: #9fb2c8; }
+.bar-bg { width: 100%; height: 10px; background: #10141a; border-radius: 5px; overflow: hidden; border: 1px solid #232a33; }
+.bar-fill { height: 100%; width: 100%; transition: width 0.1s; }
+.sta { background: #3fa9f5; }
+
+/* 玩家列表 */
+#player-list { display: flex; flex-direction: column; gap: 3px; align-items: flex-end; }
+#player-list .p { padding: 2px 8px; border-radius: 4px; background: rgba(10,14,20,0.55); font-size: 12px; white-space: nowrap; }
+#player-list .p.me { color: #8fd0ff; }
+#player-list .p.dead { color: #8a5a5a; text-decoration: line-through; }
+#player-list .p.escaped { color: #5fe08a; }
+#player-list .p.host::after { content: " ·房主"; color: #ffd23e; }
+
+/* 聊天 */
+#chat-box { position: absolute; left: 14px; bottom: 84px; z-index: 10; width: 320px; max-height: 120px; overflow: hidden; font-size: 13px; pointer-events: none; text-shadow: 0 1px 2px #000; }
+#chat-box .chat-line { margin-bottom: 2px; color: #dbe6f0; }
+#chat-input { position: absolute; left: 14px; bottom: 56px; z-index: 11; width: 320px; display: none; background: #0c1116; border: 1px solid #2a3540; color: #e7eef5; padding: 8px 10px; border-radius: 6px; font-size: 13px; }
+
+/* 中央提示 */
+#center-msg { position: absolute; top: 42%; left: 50%; transform: translate(-50%, -50%); z-index: 12; font-size: 26px; font-weight: 700; text-align: center; opacity: 0; transition: opacity 0.3s; pointer-events: none; text-shadow: 0 2px 6px #000; }
+
+/* 覆盖层（菜单/大厅/结束） */
+#overlay, #lobby { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(2,4,8,0.86); }
+#overlay-box, #lobby-box { width: 380px; max-width: 92vw; max-height: 92vh; overflow-y: auto; padding: 28px 26px; background: #0d1218; border: 1px solid #232b34; border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); }
+h1 { font-size: 28px; color: #ffd23e; text-align: center; margin-bottom: 4px; letter-spacing: 2px; }
+h2 { font-size: 22px; color: #ffd23e; text-align: center; margin-bottom: 12px; }
+.sub { text-align: center; color: #8b9cb0; font-size: 13px; margin-bottom: 18px; }
+
+.row { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
+.row label { width: 60px; font-size: 13px; color: #9fb2c8; flex-shrink: 0; }
+.row input, .row select { flex: 1; background: #0c1116; border: 1px solid #2a3540; color: #e7eef5; padding: 9px 10px; border-radius: 7px; font-size: 14px; }
+.row select option { background: #0d1218; }
+
+.btn-row { display: flex; gap: 10px; margin: 14px 0; }
+.btn-row button { flex: 1; }
+.join-row { display: flex; gap: 10px; margin: 14px 0; }
+.join-row input { flex: 1; background: #0c1116; border: 1px solid #2a3540; color: #e7eef5; padding: 9px 10px; border-radius: 7px; font-size: 14px; }
+
+button { cursor: pointer; border: none; border-radius: 8px; padding: 11px 14px; font-size: 14px; font-weight: 600; color: #e7eef5; background: #1b232c; transition: background 0.12s, transform 0.05s; }
+button:hover { background: #26313c; }
+button.primary { background: #b7410e; }
+button.primary:hover { background: #c84c16; }
+button.sub { background: #1b232c; }
+button.link { background: none; color: #7f93a8; font-weight: 400; font-size: 13px; padding: 4px; text-decoration: underline; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.row-links { display: flex; align-items: center; margin-top: 6px; }
+.spacer { flex: 1; }
+
+#settings-panel { border-top: 1px solid #232b34; margin-top: 10px; padding-top: 4px; }
+.tip { color: #6c7f93; font-size: 12px; margin-top: 8px; line-height: 1.5; }
+
+#net-status { color: #9fb2c8; font-size: 13px; margin-top: 10px; text-align: center; min-height: 18px; }
+
+/* 大厅 */
+.lobby-room { font-size: 22px; font-weight: 700; color: #8fd0ff; text-align: center; letter-spacing: 2px; margin: 6px 0; }
+.lobby-status { text-align: center; color: #9fb2c8; font-size: 13px; margin-bottom: 12px; }
+.lobby-players { margin: 10px 0; display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; }
+.lobby-players .p { padding: 8px 12px; background: #12181f; border-radius: 7px; font-size: 13px; display: flex; justify-content: space-between; }
+.lobby-players .p .tag { color: #7f93a8; }
+
+.hidden { display: none !important; }

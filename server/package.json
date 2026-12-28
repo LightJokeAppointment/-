@@ -1,0 +1,12 @@
+{
+  "name": "dread-escape-server",
+  "version": "1.0.0",
+  "description": "暗夜逃生 · 7 人联机房间服务器",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}

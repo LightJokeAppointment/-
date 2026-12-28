@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>暗夜逃生 · Dread Escape</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="game"></div>
+
+  <!-- 恐怖反馈遮罩 -->
+  <div id="vignette"></div>
+
+  <!-- 左上：任务 -->
+  <div id="hud-top-left" class="hud">
+    <div class="task">任务：抵达逃生门，按住 E 逃出去</div>
+    <div class="map-name" id="map-name">地点：-</div>
+    <div class="hint" id="hint">WASD 移动 · 鼠标看方向 · Shift 奔跑 · E 交互 · 点击画面锁定视角</div>
+  </div>
+
+  <!-- 右上：计时 + 玩家列表 -->
+  <div id="hud-top-right" class="hud">
+    <div id="timer">--:--</div>
+    <div id="player-list"></div>
+  </div>
+
+  <!-- 左下：耐力 -->
+  <div id="hud-bottom-left" class="hud">
+    <div class="bar"><span class="bar-label">耐力</span><div class="bar-bg"><div id="sta" class="bar-fill sta"></div></div></div>
+  </div>
+
+  <!-- 右下：联机状态 -->
+  <div id="hud-bottom-right" class="hud">
+    <div id="room-info"></div>
+  </div>
+
+  <!-- 聊天 -->
+  <div id="chat-box"></div>
+  <input id="chat-input" placeholder="按回车发送消息" maxlength="200" autocomplete="off">
+
+  <!-- 中央提示 -->
+  <div id="center-msg"></div>
+
+  <!-- 主菜单 -->
+  <div id="overlay">
+    <div id="overlay-box">
+      <h1>暗夜逃生</h1>
+      <p class="sub" id="overlay-sub">你在废弃医院醒来。逃出去，别被它抓到。</p>
+
+      <div class="row">
+        <label>名字</label>
+        <input id="player-name" placeholder="起个名字" maxlength="12">
+      </div>
+
+      <div class="row">
+        <label>地图</label>
+        <select id="map-select"></select>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-create" class="primary">创建房间</button>
+        <button id="btn-offline" class="sub">离线试玩</button>
+      </div>
+
+      <div class="join-row">
+        <input id="join-room" placeholder="输入房间码" maxlength="6">
+        <button id="btn-join" class="primary">加入</button>
+      </div>
+
+      <div class="row-links">
+        <button id="btn-settings" class="link">设置</button>
+        <span class="spacer"></span>
+      </div>
+
+      <div id="settings-panel" class="hidden">
+        <div class="row">
+          <label>服务器地址</label>
+          <input id="server-url" placeholder="留空=自动用当前页地址">
+        </div>
+        <p class="tip">房主在自己电脑或服务器上运行服务端后，朋友填上这个地址即可联机。</p>
+      </div>
+
+      <p id="net-status"></p>
+    </div>
+  </div>
+
+  <!-- 大厅 -->
+  <div id="lobby" class="hidden">
+    <div id="lobby-box">
+      <h2>房间</h2>
+      <div id="lobby-room" class="lobby-room">房间号：------</div>
+      <div id="lobby-status" class="lobby-status">等待房主开始…</div>
+      <div id="lobby-players" class="lobby-players"></div>
+      <div class="btn-row">
+        <button id="btn-start" class="primary hidden">开始游戏</button>
+        <button id="btn-leave" class="sub">退出房间</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>
