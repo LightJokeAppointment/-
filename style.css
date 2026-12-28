@@ -85,3 +85,23 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .lobby-players .p .tag { color: #7f93a8; }
 
 .hidden { display: none !important; }
+
+/* 触屏操作 */
+#touch-ui { position: absolute; inset: 0; z-index: 15; pointer-events: none; }
+#touch-ui > * { pointer-events: auto; }
+#joy-base { position: absolute; left: 30px; bottom: 40px; width: 132px; height: 132px; border-radius: 50%; background: rgba(255,255,255,0.06); border: 2px solid rgba(255,255,255,0.28); }
+#joy-thumb { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(255,255,255,0.30); }
+#touch-btns { position: absolute; right: 22px; bottom: 40px; display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.tbtn { width: 66px; height: 66px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.32); background: rgba(20,26,34,0.72); color: #e7eef5; font-size: 16px; font-weight: 700; -webkit-user-select: none; user-select: none; }
+.tbtn.act { width: 86px; height: 86px; background: rgba(183,65,14,0.8); font-size: 19px; }
+.tbtn.on { background: #2f6fd0; }
+
+/* 手机端适配 */
+@media (max-width: 700px) {
+  #overlay-box, #lobby-box { padding: 20px 16px; }
+  h1 { font-size: 24px; }
+  .row input, .row select, .join-row input { font-size: 16px; padding: 11px 10px; }
+  button { padding: 13px 12px; font-size: 15px; }
+  #hud-top-left { font-size: 12px; }
+  #chat-box, #chat-input { width: 240px; }
+}

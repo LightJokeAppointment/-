@@ -151,8 +151,9 @@ let players = [];        // [{id,name,alive,escaped}]
 let hostId = null;
 
 // ============================================================
-// 输入
+// 输入（键盘/鼠标 + 触屏）
 // ============================================================
+const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
 const keys = {};
 let eHeld = false;
 addEventListener('keydown', (e) => { keys[e.code] = true; if (e.code === 'KeyE') eHeld = true; });
@@ -160,7 +161,7 @@ addEventListener('keyup', (e) => { keys[e.code] = false; if (e.code === 'KeyE') 
 
 let locked = false;
 renderer.domElement.addEventListener('click', () => {
-  if (mode === 'playing' && !locked) renderer.domElement.requestPointerLock();
+  if (mode === 'playing' && !locked && !isTouch) renderer.domElement.requestPointerLock();
 });
 document.addEventListener('pointerlockchange', () => {
   locked = document.pointerLockElement === renderer.domElement;
@@ -171,6 +172,12 @@ document.addEventListener('mousemove', (e) => {
   pitch -= e.movementY * 0.0022;
   pitch = Math.max(-1.4, Math.min(1.4, pitch));
 });
+
+// —— 触屏状态 ——
+let joyVX = 0, joyVY = 0;   // 摇杆方向 (-1..1)
+let touchRun = false;        // 跑步开关
+let touchAct = false;        // 交互按住
+let joyTouchId = null, lookTouchId = null, lastLookX = 0, lastLookY = 0;
 
 // ============================================================
 // 碰撞
@@ -227,6 +234,85 @@ const btnLeave = document.getElementById('btn-leave');
 const chatBox = document.getElementById('chat-box');
 const chatInput = document.getElementById('chat-input');
 
+// 触屏控件
+const touchUI = document.getElementById('touch-ui');
+const joyBase = document.getElementById('joy-base');
+const joyThumb = document.getElementById('joy-thumb');
+const btnRun = document.getElementById('btn-run');
+const btnAct = document.getElementById('btn-act');
+const btnChat = document.getElementById('btn-chat');
+
+function handleJoyMove(clientX, clientY) {
+  const rect = joyBase.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+  const maxR = rect.width / 2 - 12;
+  let dx = clientX - cx, dy = clientY - cy;
+  const d = Math.hypot(dx, dy);
+  if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
+  joyVX = dx / maxR; joyVY = dy / maxR;
+  joyThumb.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+}
+function resetJoy() {
+  joyVX = 0; joyVY = 0;
+  joyThumb.style.transform = 'translate(0px,0px)';
+}
+function isOnButton(t) { return t.target && t.target.closest && t.target.closest('button'); }
+
+document.addEventListener('touchstart', (e) => {
+  if (mode !== 'playing') return;
+  for (const t of e.changedTouches) {
+    if (isOnButton(t)) continue;
+    if (t.clientX < innerWidth * 0.5 && joyTouchId === null) {
+      e.preventDefault();
+      joyTouchId = t.identifier;
+      handleJoyMove(t.clientX, t.clientY);
+    } else if (lookTouchId === null) {
+      lookTouchId = t.identifier;
+      lastLookX = t.clientX; lastLookY = t.clientY;
+    }
+  }
+}, { passive: false });
+
+document.addEventListener('touchmove', (e) => {
+  if (mode !== 'playing') return;
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) {
+      e.preventDefault();
+      handleJoyMove(t.clientX, t.clientY);
+    } else if (t.identifier === lookTouchId) {
+      e.preventDefault();
+      const dx = t.clientX - lastLookX, dy = t.clientY - lastLookY;
+      lastLookX = t.clientX; lastLookY = t.clientY;
+      yaw -= dx * 0.005;
+      pitch -= dy * 0.005;
+      pitch = Math.max(-1.4, Math.min(1.4, pitch));
+    }
+  }
+}, { passive: false });
+
+function endTouch(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyTouchId) { joyTouchId = null; resetJoy(); }
+    if (t.identifier === lookTouchId) lookTouchId = null;
+  }
+}
+document.addEventListener('touchend', endTouch);
+document.addEventListener('touchcancel', endTouch);
+
+btnRun.addEventListener('pointerdown', (e) => { e.preventDefault(); touchRun = !touchRun; btnRun.classList.toggle('on', touchRun); });
+btnAct.addEventListener('pointerdown', (e) => { e.preventDefault(); touchAct = true; });
+btnAct.addEventListener('pointerup', () => { touchAct = false; });
+btnAct.addEventListener('pointercancel', () => { touchAct = false; });
+btnAct.addEventListener('pointerleave', () => { touchAct = false; });
+btnChat.addEventListener('pointerdown', () => { openChat(); });
+
+function openChat() {
+  if (mode !== 'playing') return;
+  if (locked) document.exitPointerLock();
+  chatInput.style.display = 'block';
+  chatInput.focus();
+}
+
 // ============================================================
 // HUD / 提示
 // ============================================================
@@ -277,6 +363,7 @@ function updateHUD() {
 function showResult(text) {
   mode = 'over';
   document.exitPointerLock();
+  touchUI.classList.add('hidden');
   overlay.style.display = 'flex';
   lobby.style.display = 'none';
   overlaySub.textContent = text;
@@ -288,6 +375,7 @@ function backToMenu(msg) {
   document.exitPointerLock();
   reconnectInfo = null;
   net.dispose();
+  touchUI.classList.add('hidden');
   overlay.style.display = 'flex';
   lobby.style.display = 'none';
   overlaySub.textContent = '你在废弃医院醒来。逃出去，别被它抓到。';
@@ -306,11 +394,14 @@ function startLocalGame() {
   monsterTarget.copy(monsterPos);
   yaw = Math.PI; pitch = 0;
   mapNameEl.textContent = '地点：' + MAPS[currentMap].name;
-  hintEl.textContent = 'WASD 移动 · 鼠标看方向 · Shift 奔跑 · E 开门逃生 · 点击画面锁定视角';
+  hintEl.textContent = isTouch
+    ? '左摇杆移动 · 右屏拖动转视角 · 「跑」冲刺 · 「开门」逃生'
+    : 'WASD 移动 · 鼠标看方向 · Shift 奔跑 · E 开门逃生 · 点击画面锁定视角';
   overlay.style.display = 'none';
   lobby.style.display = 'none';
   mode = 'playing';
-  renderer.domElement.requestPointerLock();
+  touchUI.classList.toggle('hidden', !isTouch);
+  if (!isTouch) renderer.domElement.requestPointerLock();
 }
 
 // ============================================================
@@ -323,7 +414,7 @@ function update(dt) {
 
   // 移动（存活且未逃生）
   if (alive && !escaped) {
-    const running = (keys['ShiftLeft'] || keys['ShiftRight']) && stamina > 0;
+    const running = ((keys['ShiftLeft'] || keys['ShiftRight']) || touchRun) && stamina > 0;
     const speed = running ? RUN : WALK;
     let mx = 0, mz = 0;
     const fwdX = -Math.sin(yaw), fwdZ = -Math.cos(yaw);
@@ -332,6 +423,10 @@ function update(dt) {
     if (keys['KeyS'] || keys['ArrowDown']) { mx -= fwdX; mz -= fwdZ; }
     if (keys['KeyD'] || keys['ArrowRight']) { mx += rightX; mz += rightZ; }
     if (keys['KeyA'] || keys['ArrowLeft']) { mx -= rightX; mz -= rightZ; }
+    if (joyVX || joyVY) {
+      mx += fwdX * (-joyVY) + rightX * joyVX;
+      mz += fwdZ * (-joyVY) + rightZ * joyVX;
+    }
     const len = Math.hypot(mx, mz);
     if (len > 0) {
       mx /= len; mz /= len;
@@ -374,7 +469,7 @@ function update(dt) {
 
   // 逃生（本地蓄力显示，联机最终由服务端判定）
   if (alive && !escaped && dist2D(playerPos, exitPos) < ESCAPE_RADIUS) {
-    if (eHeld) {
+    if (eHeld || touchAct) {
       escapeProgress += dt;
       if (escapeProgress >= ESCAPE_HOLD) {
         escapeProgress = 0;
