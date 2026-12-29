@@ -63,6 +63,26 @@ for(const k in DRIVES)DRIVES[k].forEach(f=>{if(f.data)f.data=Buffer.from(f.data,
 for(const k in ROOMS)ROOMS[k].forEach(f=>{if(f.data)f.data=Buffer.from(f.data,'base64');});
 }catch(e){}
 setInterval(()=>saveState(),5000);
+const DRIVE_KEY='cd497f51e490c078c1aaf78252e3fbb1';
+async function kxCall(action,fields){
+  const UA='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36';
+  let cookie='';
+  const g=await (await fetch('https://jkl.gamer.free/api.php?action=admin_status',{headers:{'User-Agent':UA}})).text();
+  const mm=g.match(/a=toNumbers\("([0-9a-f]+)"\),b=toNumbers\("([0-9a-f]+)"\),c=toNumbers\("([0-9a-f]+)"\).*?document\.cookie="([^=]+)=/s);
+  if(mm){const dec=crypto.createDecipheriv('aes-128-cbc',Buffer.from(mm[1],'hex'),Buffer.from(mm[2],'hex'));dec.setAutoPadding(false);
+    cookie=mm[4]+'='+Buffer.concat([dec.update(Buffer.from(mm[3],'hex')),dec.final()]).toString('hex');}
+  const fd=new FormData();fd.append('key',DRIVE_KEY);
+  for(const k in fields)fd.append(k,fields[k]);
+  const r=await fetch('https://jkl.gamer.free/api.php?action='+action,{method:'POST',headers:{'User-Agent':UA,'Cookie':cookie},body:fd});
+  return r.json();
+}
+async function remotePut(id,buf){const CH=700*1024;
+  for(let i=0;i<Math.max(1,Math.ceil(buf.length/CH));i++){
+    const part=buf.slice(i*CH,(i+1)*CH);
+    const d=await kxCall('drive_put',{id,data:part.toString('base64'),append:i?'1':''});
+    if(!d.ok)throw new Error('remote put failed');
+  }}
+async function remoteGet(id){const d=await kxCall('drive_get',{id});if(!d.ok)throw new Error('remote get failed');return Buffer.from(d.data,'base64');}
 function roomFiles(code){const ref=SHARE_REF[code];if(!ref)return ROOMS[code]||[];
 const items=DRIVES[ref.drive]||[];const f=items.find(x=>x.id===ref.id);if(!f)return [];
 return f.isFolder?items.filter(x=>x.folder===f.name&&!x.isFolder):[f];}
@@ -85,12 +105,12 @@ function handleTransfer(req,res,u){
     return true;}
   let dm=u.pathname.match(/^\/api\/drive\/([a-z0-9_]{4,30})\/(list|upload|folder)$/);
   if(dm){const id=dm[1];DRIVES[id]=DRIVES[id]||[];
-    if(dm[2]==='list'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,items:DRIVES[id].map(f=>({id:f.id,name:f.name,folder:f.folder,isFolder:!!f.isFolder,time:f.time,size:f.data?f.data.length:0}))}));return true;}
+    if(dm[2]==='list'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,items:DRIVES[id].map(f=>({id:f.id,name:f.name,folder:f.folder,isFolder:!!f.isFolder,time:f.time,size:f.size||(f.data?f.data.length:0)}))}));return true;}
     if(dm[2]==='folder'){DRIVES[id].push({id:crypto.randomBytes(4).toString('hex'),name:(u.searchParams.get('name')||'文件夹').slice(0,60),folder:u.searchParams.get('folder')||'',isFolder:true,time:Date.now()});
       res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));return true;}
     const chunks=[];let size=0;
     req.on('data',c=>{size+=c.length;if(size>200*1024*1024)req.destroy();chunks.push(c);});
-    req.on('end',()=>{DRIVES[id].push({id:crypto.randomBytes(4).toString('hex'),name:(u.searchParams.get('name')||'file').slice(0,120),folder:u.searchParams.get('folder')||'',time:Date.now(),data:Buffer.concat(chunks)});
+    req.on('end',async()=>{const buf=Buffer.concat(chunks);const fid=crypto.randomBytes(6).toString('hex');let remote=false;try{await remotePut(fid,buf);remote=true;}catch(e){}DRIVES[id].push({id:fid,name:(u.searchParams.get('name')||'file').slice(0,120),folder:u.searchParams.get('folder')||'',time:Date.now(),size:buf.length,remote,data:remote?undefined:buf});saveState();
       res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));});
     return true;}
   dm=u.pathname.match(/^\/api\/drive\/([a-z0-9_]{4,30})\/(file|delete|share|rename)\/([a-f0-9]+)$/);
@@ -104,14 +124,15 @@ function handleTransfer(req,res,u){
       const daysParam=u.searchParams.get('days');if(daysParam!==null){const days=parseFloat(daysParam||'0');if(days>0)EXPIRES[code]=Date.now()+days*86400000;else delete EXPIRES[code];}
       saveState();
       res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,code,pin:PINS[code]||'',days:EXPIRES[code]?Math.max(1,Math.round((EXPIRES[code]-Date.now())/86400000)):0}));return true;}
-    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':f.data.length,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(f.name)});
-    res.end(f.data);return true;}
+    (async()=>{const buf=f.remote?await remoteGet(f.id):f.data;
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':buf.length,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(f.name)});
+    res.end(buf);})().catch(()=>{res.writeHead(500);res.end('error');});return true;}
   let cm=u.pathname.match(/^\/api\/room\/([a-z0-9]{4,12})\/claim$/);
   if(cm){if(EXPIRES[cm[1]]&&Date.now()>EXPIRES[cm[1]]){res.writeHead(410,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'expired'}));return true;}if(PINS[cm[1]]&&u.searchParams.get('pin')!==PINS[cm[1]]){res.writeHead(403,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'pin'}));return true;}if(EXPIRES[cm[1]]&&Date.now()>EXPIRES[cm[1]]){res.writeHead(410,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'expired'}));return true;}
     CLAIMED[cm[1]]=true;res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));return true;}
   let m=u.pathname.match(/^\/api\/room\/([a-z0-9]{4,12})\/(files|upload)$/);
   if(m){const code=m[1];ROOMS[code]=ROOMS[code]||[];
-    if(m[2]==='files'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,files:roomFiles(code).map(f=>({id:f.id,name:f.name,size:f.data.length}))}));return true;}
+    if(m[2]==='files'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,files:roomFiles(code).map(f=>({id:f.id,name:f.name,size:f.size||(f.data?f.data.length:0)}))}));return true;}
     const chunks=[];let size=0;
     req.on('data',c=>{size+=c.length;if(size>200*1024*1024)req.destroy();chunks.push(c);});
     req.on('end',()=>{const name=(u.searchParams.get('name')||'file').slice(0,120);
@@ -121,8 +142,9 @@ function handleTransfer(req,res,u){
   m=u.pathname.match(/^\/api\/room\/([a-z0-9]{4,12})\/file\/([a-f0-9]+)$/);
   if(m){const f=roomFiles(m[1]).find(x=>x.id===m[2]);
     if(!f){res.writeHead(404);res.end('not found');return true;}
-    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':f.data.length,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(f.name)});
-    res.end(f.data);return true;}
+    (async()=>{const buf=f.remote?await remoteGet(f.id):f.data;
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':buf.length,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(f.name)});
+    res.end(buf);})().catch(()=>{res.writeHead(500);res.end('error');});return true;}
   return false;
 }
 
