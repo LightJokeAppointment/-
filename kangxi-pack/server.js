@@ -19,9 +19,9 @@ function pack(o){
   const code=String(o.code||''); if(!code.trim()) throw new Error('代码是空的');
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'pack-'));
   fs.mkdirSync(path.join(dir,'res/mipmap-xxxhdpi'),{recursive:true});
-  let icon=null;
-  if(o.icon){ const m=String(o.icon).match(/^data:image\/[a-z]+;base64,(.+)$/); if(m) icon=Buffer.from(m[1],'base64'); }
-  fs.writeFileSync(path.join(dir,'res/mipmap-xxxhdpi/ic_launcher.png'), icon||fs.readFileSync(path.join(__dirname,'icon.png')));
+  let icon=null, ext='png';
+  if(o.icon){ const m=String(o.icon).match(/^data:image\/([a-z]+);base64,(.+)$/); if(m){ icon=Buffer.from(m[2],'base64'); ext=(m[1]==='jpeg'||m[1]==='jpg')?'jpg':(m[1]==='webp'?'webp':'png'); } }
+  fs.writeFileSync(path.join(dir,'res/mipmap-xxxhdpi/ic_launcher.'+ext), icon||fs.readFileSync(path.join(__dirname,'icon.png')));
   fs.writeFileSync(path.join(dir,'AndroidManifest.xml'),
 `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${pkg}" android:versionCode="${vc}" android:versionName="${esc(vn)}">
