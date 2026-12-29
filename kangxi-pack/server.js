@@ -22,11 +22,15 @@ function pack(o){
   let icon=null, ext='png';
   if(o.icon){ const m=String(o.icon).match(/^data:image\/([a-z]+);base64,(.+)$/); if(m){ icon=Buffer.from(m[2],'base64'); ext=(m[1]==='jpeg'||m[1]==='jpg')?'jpg':(m[1]==='webp'?'webp':'png'); } }
   fs.writeFileSync(path.join(dir,'res/mipmap-xxxhdpi/ic_launcher.'+ext), icon||fs.readFileSync(path.join(__dirname,'icon.png')));
+  const PERMS={internet:['INTERNET','ACCESS_NETWORK_STATE'],camera:['CAMERA'],mic:['RECORD_AUDIO','MODIFY_AUDIO_SETTINGS'],location:['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION'],storage:['READ_MEDIA_IMAGES','READ_EXTERNAL_STORAGE'],notification:['POST_NOTIFICATIONS'],vibrate:['VIBRATE'],flashlight:['FLASHLIGHT']};
+  const chosen=Array.isArray(o.permissions)?o.permissions.filter(k=>PERMS[k]):['internet'];
+  const permXml=chosen.flatMap(k=>PERMS[k]).map(n=>`<uses-permission android:name="android.permission.${n}"/>`).join('\n');
+  const featXml=(chosen.includes('camera')?'<uses-feature android:name="android.hardware.camera" android:required="false"/>\n':'')+(chosen.includes('location')?'<uses-feature android:name="android.hardware.location.gps" android:required="false"/>\n':'');
   fs.writeFileSync(path.join(dir,'AndroidManifest.xml'),
 `<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${pkg}" android:versionCode="${vc}" android:versionName="${esc(vn)}">
 <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="28"/>
-<uses-permission android:name="android.permission.INTERNET"/>
+${permXml}\n${featXml}
 <application android:label="${esc(name)}" android:icon="@mipmap/ic_launcher" android:usesCleartextTraffic="true" android:hardwareAccelerated="true">
 <activity android:name="com.kangxi.pack.MainActivity" android:exported="true" android:theme="@android:style/Theme.DeviceDefault.NoActionBar" android:configChanges="orientation|screenSize|keyboardHidden">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
