@@ -73,7 +73,13 @@ function handleTransfer(req,res,u){
   if(/^\/t\/[a-z0-9]{4,12}$/.test(u.pathname)){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(RECEIVER_HTML);return true;}
   if(u.pathname==='/api/kx-proxy'){const chunks=[];req.on('data',c=>chunks.push(c));req.on('end',async()=>{
     try{const body=Buffer.concat(chunks);
-    const r=await fetch('https://jkl.gamer.free/api.php?action='+encodeURIComponent(u.searchParams.get('action')||''),{method:'POST',headers:{'Content-Type':req.headers['content-type']||'application/x-www-form-urlencoded','User-Agent':'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'},body});
+    const UA='Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36';
+    let cookie='';
+    const g=await (await fetch('https://jkl.gamer.free/api.php?action=admin_status',{headers:{'User-Agent':UA}})).text();
+    const mm=g.match(/a=toNumbers\("([0-9a-f]+)"\),b=toNumbers\("([0-9a-f]+)"\),c=toNumbers\("([0-9a-f]+)"\).*?document\.cookie="([^=]+)=/s);
+    if(mm){const dec=crypto.createDecipheriv('aes-128-cbc',Buffer.from(mm[1],'hex'),Buffer.from(mm[2],'hex'));dec.setAutoPadding(false);
+      cookie=mm[4]+'='+Buffer.concat([dec.update(Buffer.from(mm[3],'hex')),dec.final()]).toString('hex');}
+    const r=await fetch('https://jkl.gamer.free/api.php?action='+encodeURIComponent(u.searchParams.get('action')||''),{method:'POST',headers:{'Content-Type':req.headers['content-type']||'application/x-www-form-urlencoded','User-Agent':UA,'Cookie':cookie},body});
     const t=await r.text();res.writeHead(200,{'Content-Type':'application/json'});res.end(t.startsWith('{')?t:JSON.stringify({ok:false,error:'服务器返回异常，请稍后再试'}));
     }catch(e){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'连接康息服务器失败'}));}});
     return true;}
