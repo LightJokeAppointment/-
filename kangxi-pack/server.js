@@ -55,11 +55,11 @@ http.createServer((req,res)=>{
   if(u.pathname==='/'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('康息打包服务正常');}
   if(u.pathname==='/kangxi.apk'){
     const f=path.join(__dirname,'kangxi.apk');
-    if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Disposition':'attachment; filename="kangxi.apk"'});return fs.createReadStream(f).pipe(res);}
+    if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Disposition':'attachment; filename="kangxi.apk"','Content-Length':fs.statSync(f).size});return fs.createReadStream(f).pipe(res);}
   }
   const dl=u.pathname.match(/^\/dl\/([a-f0-9]+)\.apk$/);
   if(dl){const f=path.join(OUT,dl[1]+'.apk');
-    if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Disposition':'attachment; filename="app.apk"'});return fs.createReadStream(f).pipe(res);}
+    if(fs.existsSync(f)){res.writeHead(200,{'Content-Type':'application/vnd.android.package-archive','Content-Disposition':'attachment; filename="app.apk"','Content-Length':fs.statSync(f).size});return fs.createReadStream(f).pipe(res);}
     res.writeHead(404);return res.end('not found');}
   if(u.pathname==='/pack'&&req.method==='POST'){
     let body=''; req.on('data',c=>{body+=c; if(body.length>8e6) req.destroy();});
