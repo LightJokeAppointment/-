@@ -51,11 +51,34 @@ out.write(sys.argv[3],'classes.dex'); out.write(sys.argv[4],'assets/index.html')
   fs.rmSync(dir,{recursive:true,force:true});
   return {id,name};
 }
+
+const TRANSFER_HTML=Buffer.from('PCFkb2N0eXBlIGh0bWw+PGh0bWwgbGFuZz0iemgtQ04iPjxoZWFkPjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij48bWV0YSBuYW1lPSJ2aWV3cG9ydCIgY29udGVudD0id2lkdGg9ZGV2aWNlLXdpZHRoLGluaXRpYWwtc2NhbGU9MSI+PHRpdGxlPuW6t+aBr+S6kuS8oDwvdGl0bGU+CjxzdHlsZT5ib2R5e2ZvbnQtZmFtaWx5Oi1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZjttYXJnaW46MDtiYWNrZ3JvdW5kOiNmNWY1Zjc7Y29sb3I6IzExMTtwYWRkaW5nOjE4cHh9aDF7Zm9udC1zaXplOjIycHg7bWFyZ2luOjZweCAwIDRweH0uc3Vie2NvbG9yOiM4ODg7Zm9udC1zaXplOjEzcHg7bWFyZ2luLWJvdHRvbToxNnB4fS5jYXJke2JhY2tncm91bmQ6I2ZmZjtib3JkZXItcmFkaXVzOjE4cHg7cGFkZGluZzoxOHB4O21hcmdpbi1ib3R0b206MTRweDt0ZXh0LWFsaWduOmNlbnRlcn0jcXJ7d2lkdGg6MjAwcHg7aGVpZ2h0OjIwMHB4fSNsaW5re3dvcmQtYnJlYWs6YnJlYWstYWxsO2NvbG9yOiMwN2MxNjA7Zm9udC1zaXplOjE0cHg7bWFyZ2luOjEwcHggMH0uYnRue2Rpc3BsYXk6YmxvY2s7d2lkdGg6MTAwJTtwYWRkaW5nOjE1cHg7YmFja2dyb3VuZDojMDdjMTYwO2NvbG9yOiNmZmY7Ym9yZGVyOjA7Ym9yZGVyLXJhZGl1czoxNHB4O2ZvbnQtc2l6ZToxNnB4O2ZvbnQtd2VpZ2h0OjYwMDtib3gtc2l6aW5nOmJvcmRlci1ib3g7dGV4dC1hbGlnbjpjZW50ZXJ9LmJ0bjJ7YmFja2dyb3VuZDojZWVlO2NvbG9yOiMxMTE7bWFyZ2luLXRvcDoxMHB4fWlucHV0W3R5cGU9ZmlsZV17ZGlzcGxheTpub25lfS5maWxle2Rpc3BsYXk6ZmxleDtqdXN0aWZ5LWNvbnRlbnQ6c3BhY2UtYmV0d2VlbjthbGlnbi1pdGVtczpjZW50ZXI7cGFkZGluZzoxMnB4IDA7Ym9yZGVyLWJvdHRvbToxcHggc29saWQgI2YwZjBmMDt0ZXh0LWFsaWduOmxlZnQ7Zm9udC1zaXplOjE1cHh9LmZpbGUgYXtjb2xvcjojMDdjMTYwO3RleHQtZGVjb3JhdGlvbjpub25lO2ZvbnQtd2VpZ2h0OjYwMDtmbGV4Om5vbmU7bWFyZ2luLWxlZnQ6MTJweH0uZW1wdHl7Y29sb3I6Izk5OTtwYWRkaW5nOjE2cHggMH0jc3R7Y29sb3I6Izg4ODtmb250LXNpemU6MTNweDttYXJnaW4tdG9wOjEwcHg7dGV4dC1hbGlnbjpjZW50ZXJ9PC9zdHlsZT48L2hlYWQ+Cjxib2R5PjxoMT7lurfmga/kupLkvKA8L2gxPjxkaXYgY2xhc3M9InN1YiI+5LiN55So5rOo5YaM77yM5LiN55So55m75b2V44CC5oqK6ZO+5o6l5oiW5LqM57u056CB5Y+R57uZ5a+55pa577yM5a+55pa55omT5byA5bCx6IO95ZKM5L2g5LqS5Lyg5paH5Lu244CB54Wn54mH44CB6KeG6aKR44CCPC9kaXY+CjxkaXYgY2xhc3M9ImNhcmQiPjxpbWcgaWQ9InFyIiBhbHQ9IuS6jOe7tOeggSI+PGRpdiBpZD0ibGluayI+5q2j5Zyo55Sf5oiQ4oCmPC9kaXY+PGJ1dHRvbiBjbGFzcz0iYnRuIGJ0bjIiIGlkPSJjb3B5Ij7lpI3liLbpk77mjqU8L2J1dHRvbj48L2Rpdj4KPGRpdiBjbGFzcz0iY2FyZCI+PGxhYmVsIGNsYXNzPSJidG4iIGZvcj0iZiI+6YCJ5oup5paH5Lu25Y+R6YCBPC9sYWJlbD48aW5wdXQgaWQ9ImYiIHR5cGU9ImZpbGUiIG11bHRpcGxlPjxkaXYgaWQ9InN0Ij48L2Rpdj48L2Rpdj4KPGRpdiBjbGFzcz0iY2FyZCI+PGRpdiBzdHlsZT0iZm9udC13ZWlnaHQ6NzAwO3RleHQtYWxpZ246bGVmdDttYXJnaW4tYm90dG9tOjZweCI+5bey5Lyg5paH5Lu2PC9kaXY+PGRpdiBpZD0ibGlzdCI+PGRpdiBjbGFzcz0iZW1wdHkiPui/mOayoeacieaWh+S7tjwvZGl2PjwvZGl2PjwvZGl2Pgo8c2NyaXB0Pgp2YXIgY29kZT1sb2NhdGlvbi5wYXRobmFtZS5zcGxpdCgnLycpLmZpbHRlcihCb29sZWFuKS5wb3AoKTsKaWYoY29kZT09PSd0cmFuc2Zlcid8fCFjb2RlKXtjb2RlPU1hdGgucmFuZG9tKCkudG9TdHJpbmcoMzYpLnNsaWNlKDIsOCk7aGlzdG9yeS5yZXBsYWNlU3RhdGUobnVsbCwnJywnL3QvJytjb2RlKTt9CnZhciBsaW5rPWxvY2F0aW9uLm9yaWdpbisnL3QvJytjb2RlOwpkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbGluaycpLnRleHRDb250ZW50PWxpbms7CmRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdxcicpLnNyYz0naHR0cHM6Ly9hcGkucXJzZXJ2ZXIuY29tL3YxL2NyZWF0ZS1xci1jb2RlLz9zaXplPTQwMHg0MDAmZGF0YT0nK2VuY29kZVVSSUNvbXBvbmVudChsaW5rKTsKZG9jdW1lbnQuZ2V0RWxlbWVudEJ5SWQoJ2NvcHknKS5vbmNsaWNrPWZ1bmN0aW9uKCl7bmF2aWdhdG9yLmNsaXBib2FyZCYmbmF2aWdhdG9yLmNsaXBib2FyZC53cml0ZVRleHQobGluayk7dGhpcy50ZXh0Q29udGVudD0n5bey5aSN5Yi2Jzt9OwpmdW5jdGlvbiBmbXQobil7cmV0dXJuIG4+MTA0ODU3Nj8obi8xMDQ4NTc2KS50b0ZpeGVkKDEpKycgTUInOk1hdGgubWF4KDEsTWF0aC5yb3VuZChuLzEwMjQpKSsnIEtCJzt9CmFzeW5jIGZ1bmN0aW9uIHJlZnJlc2goKXt0cnl7dmFyIHI9YXdhaXQgZmV0Y2goJy9hcGkvcm9vbS8nK2NvZGUrJy9maWxlcycpO3ZhciBkPWF3YWl0IHIuanNvbigpOwpkb2N1bWVudC5nZXRFbGVtZW50QnlJZCgnbGlzdCcpLmlubmVySFRNTD1kLmZpbGVzLmxlbmd0aD9kLmZpbGVzLm1hcChmdW5jdGlvbihmKXtyZXR1cm4gJzxkaXYgY2xhc3M9ZmlsZT48c3Bhbj4nK2YubmFtZS5yZXBsYWNlKC88L2csJyZsdDsnKSsnPGJyPjxzbWFsbCBzdHlsZT0iY29sb3I6Izk5OSI+JytmbXQoZi5zaXplKSsnPC9zbWFsbD48L3NwYW4+PGEgaHJlZj0iL2FwaS9yb29tLycrY29kZSsnL2ZpbGUvJytmLmlkKyciPuS4i+i9vTwvYT48L2Rpdj4nO30pLmpvaW4oJycpOic8ZGl2IGNsYXNzPWVtcHR5Pui/mOayoeacieaWh+S7tjwvZGl2Pic7fWNhdGNoKGUpe319CmRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdmJykub25jaGFuZ2U9YXN5bmMgZnVuY3Rpb24oZSl7dmFyIHN0PWRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdzdCcpOwpmb3IodmFyIGZpbGUgb2YgZS50YXJnZXQuZmlsZXMpe3N0LnRleHRDb250ZW50PSfmraPlnKjlj5HpgIEgJytmaWxlLm5hbWUrJ+KApic7CmF3YWl0IGZldGNoKCcvYXBpL3Jvb20vJytjb2RlKycvdXBsb2FkP25hbWU9JytlbmNvZGVVUklDb21wb25lbnQoZmlsZS5uYW1lKSx7bWV0aG9kOidQT1NUJyxib2R5OmZpbGV9KTt9CnN0LnRleHRDb250ZW50PSflj5HpgIHlrozmiJAnO3JlZnJlc2goKTt9OwpyZWZyZXNoKCk7c2V0SW50ZXJ2YWwocmVmcmVzaCwyNTAwKTsKPC9zY3JpcHQ+PC9ib2R5PjwvaHRtbD4K','base64').toString('utf8');
+const ROOMS={};
+function handleTransfer(req,res,u){
+  if(u.pathname==='/transfer'||/^\/t\/[a-z0-9]{4,12}$/.test(u.pathname)){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});res.end(TRANSFER_HTML);return true;}
+  let m=u.pathname.match(/^\/api\/room\/([a-z0-9]{4,12})\/(files|upload)$/);
+  if(m){const code=m[1];ROOMS[code]=ROOMS[code]||[];
+    if(m[2]==='files'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,files:ROOMS[code].map(f=>({id:f.id,name:f.name,size:f.data.length}))}));return true;}
+    const chunks=[];let size=0;
+    req.on('data',c=>{size+=c.length;if(size>200*1024*1024)req.destroy();chunks.push(c);});
+    req.on('end',()=>{const name=(u.searchParams.get('name')||'file').slice(0,120);
+      ROOMS[code].push({id:crypto.randomBytes(4).toString('hex'),name,data:Buffer.concat(chunks)});
+      res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));});
+    return true;}
+  m=u.pathname.match(/^\/api\/room\/([a-z0-9]{4,12})\/file\/([a-f0-9]+)$/);
+  if(m){const f=(ROOMS[m[1]]||[]).find(x=>x.id===m[2]);
+    if(!f){res.writeHead(404);res.end('not found');return true;}
+    res.writeHead(200,{'Content-Type':'application/octet-stream','Content-Length':f.data.length,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(f.name)});
+    res.end(f.data);return true;}
+  return false;
+}
+
 http.createServer((req,res)=>{
   res.setHeader('Access-Control-Allow-Origin','*');
   res.setHeader('Access-Control-Allow-Headers','Content-Type');
   if(req.method==='OPTIONS'){res.writeHead(204);return res.end();}
   const u=new URL(req.url,'http://x');
+  if(handleTransfer(req,res,u))return;
   if(u.pathname==='/'){res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8'});return res.end('康息打包服务正常');}
   if(u.pathname==='/kangxi.apk'){
     const f=path.join(__dirname,'kangxi.apk');
