@@ -83,7 +83,7 @@ function handleTransfer(req,res,u){
     const t=await r.text();res.writeHead(200,{'Content-Type':'application/json'});res.end(t.startsWith('{')?t:JSON.stringify({ok:false,error:'服务器返回异常，请稍后再试'}));
     }catch(e){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'连接康息服务器失败'}));}});
     return true;}
-  let dm=u.pathname.match(/^\/api\/drive\/([a-z0-9]{4,20})\/(list|upload|folder)$/);
+  let dm=u.pathname.match(/^\/api\/drive\/([a-z0-9_]{4,30})\/(list|upload|folder)$/);
   if(dm){const id=dm[1];DRIVES[id]=DRIVES[id]||[];
     if(dm[2]==='list'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,items:DRIVES[id].map(f=>({id:f.id,name:f.name,folder:f.folder,isFolder:!!f.isFolder,time:f.time,size:f.data?f.data.length:0}))}));return true;}
     if(dm[2]==='folder'){DRIVES[id].push({id:crypto.randomBytes(4).toString('hex'),name:(u.searchParams.get('name')||'文件夹').slice(0,60),folder:u.searchParams.get('folder')||'',isFolder:true,time:Date.now()});
@@ -93,7 +93,7 @@ function handleTransfer(req,res,u){
     req.on('end',()=>{DRIVES[id].push({id:crypto.randomBytes(4).toString('hex'),name:(u.searchParams.get('name')||'file').slice(0,120),folder:u.searchParams.get('folder')||'',time:Date.now(),data:Buffer.concat(chunks)});
       res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));});
     return true;}
-  dm=u.pathname.match(/^\/api\/drive\/([a-z0-9]{4,20})\/(file|delete|share|rename)\/([a-f0-9]+)$/);
+  dm=u.pathname.match(/^\/api\/drive\/([a-z0-9_]{4,30})\/(file|delete|share|rename)\/([a-f0-9]+)$/);
   if(dm){const items=DRIVES[dm[1]]||[];const idx=items.findIndex(x=>x.id===dm[3]);const f=items[idx];
     if(!f){res.writeHead(404);res.end('not found');return true;}
     if(dm[2]==='rename'){f.name=(u.searchParams.get('name')||f.name).slice(0,120);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true}));return true;}
