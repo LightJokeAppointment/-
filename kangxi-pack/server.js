@@ -136,3 +136,4 @@ http.createServer((req,res)=>{
   }
   res.writeHead(404);res.end('not found');
 }).listen(PORT,()=>console.log('pack server on '+PORT));
+// persist v2
