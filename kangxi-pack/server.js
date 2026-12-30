@@ -104,7 +104,7 @@ function handleTransfer(req,res,u){
     }catch(e){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'连接康息服务器失败'}));}});
     return true;}
   if(u.pathname==='/api/news'){(async()=>{
-    const feeds=[['人民网','https://www.people.com.cn/rss/politics.xml'],['人民网','https://www.people.com.cn/rss/society.xml'],['人民网','https://www.people.com.cn/rss/finance.xml']];
+    const feeds=[['中新网','https://www.chinanews.com.cn/rss/importnews.xml'],['中新网','https://www.chinanews.com.cn/rss/scroll-news.xml']];
     const items=[];
     for(const [src,url] of feeds){try{const t=await (await fetch(url,{headers:{'User-Agent':'Mozilla/5.0'}})).text();
       for(const m of t.matchAll(/<item>([\s\S]*?)<\/item>/g)){const b=m[1];
