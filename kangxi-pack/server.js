@@ -103,6 +103,18 @@ function handleTransfer(req,res,u){
     const t=await r.text();res.writeHead(200,{'Content-Type':'application/json'});res.end(t.startsWith('{')?t:JSON.stringify({ok:false,error:'服务器返回异常，请稍后再试'}));
     }catch(e){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,error:'连接康息服务器失败'}));}});
     return true;}
+  if(u.pathname==='/api/news'){(async()=>{
+    const feeds=[['人民网','https://www.people.com.cn/rss/politics.xml'],['人民网','https://www.people.com.cn/rss/society.xml'],['人民网','https://www.people.com.cn/rss/finance.xml']];
+    const items=[];
+    for(const [src,url] of feeds){try{const t=await (await fetch(url,{headers:{'User-Agent':'Mozilla/5.0'}})).text();
+      for(const m of t.matchAll(/<item>([\s\S]*?)<\/item>/g)){const b=m[1];
+        const pick=re=>{const x=b.match(re);return x?x[1].replace(/<!\[CDATA\[|\]\]>/g,'').trim():'';};
+        const title=pick(/<title>([\s\S]*?)<\/title>/),link=pick(/<link>([\s\S]*?)<\/link>/),date=pick(/<pubDate>([\s\S]*?)<\/pubDate>/);
+        if(title&&link)items.push({title,link,src,date});}
+    }catch(e){}}
+    items.sort((x,y)=>new Date(y.date)-new Date(x.date));
+    res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,items:items.slice(0,40)}));
+  })().catch(()=>{res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:false,items:[]}));});return true;}
   let dm=u.pathname.match(/^\/api\/drive\/([a-z0-9_]{4,30})\/(list|upload|folder)$/);
   if(dm){const id=dm[1];DRIVES[id]=DRIVES[id]||[];
     if(dm[2]==='list'){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ok:true,items:DRIVES[id].map(f=>({id:f.id,name:f.name,folder:f.folder,isFolder:!!f.isFolder,time:f.time,size:f.size||(f.data?f.data.length:0)}))}));return true;}
